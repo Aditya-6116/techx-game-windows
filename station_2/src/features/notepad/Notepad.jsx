@@ -1,67 +1,27 @@
 import React, { useState } from 'react';
 import MenuBar from '../../components/menus/MenuBar';
-import fileSystem from '../../data/fileSystem';
+import { resolveFsPath } from '../../data/fileSystem';
 import Win95Icon from '../../components/common/Win95Icon';
 import useOsStore from '../../store/osStore';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../../components/puzzle/SeqText';
 
 const DEFAULT_NOTEPAD = '';
 
 function resolveContent(filePath, content) {
   if (content !== undefined) return content;
   if (!filePath) return DEFAULT_NOTEPAD;
-  const parts = filePath.replace(/\\/g, '/').split('/').filter(Boolean);
-  const drive = parts[0];
-  if (!fileSystem[drive]) return 'File not found.';
-  let node = fileSystem[drive];
-  for (let i = 1; i < parts.length; i++) {
-    node = node.children?.[parts[i]];
-    if (!node) return 'File not found.';
-  }
-  return node.content || '';
+  const resolved = resolveFsPath(filePath);
+  if (!resolved || resolved.node.type !== 'file') return 'File not found.';
+  return resolved.node.content || '';
 }
 
-export default function Notepad({ winId, filePath, panel, content: propContent, readOnly, isReadmeProp, isFileProp, propData }) {
+export default function Notepad({ winId, filePath, content: propContent, readOnly, isReadmeProp }) {
   const [text, setText] = useState(() => resolveContent(filePath, propContent));
   const [wordWrap, setWordWrap] = useState(true);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   const closeWindow = useOsStore((s) => s.closeWindow);
 
-  const aboutEntry = getPlacementEntry('app-about-dialog');
-
-  const filename = filePath ? filePath.split('/').pop() : 'Untitled';
-
-  // If this is opened as a File Properties dialog with Comment field
-  if (isFileProp && propData) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontSize: 11, background: '#c0c0c0', padding: 10, gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #808080', paddingBottom: 8 }}>
-          <Win95Icon name="document" size={32} />
-          <div>
-            <strong>{propData.name}</strong>
-            <div style={{ color: '#505050', fontSize: 10 }}>Document Properties</div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div><strong>Type:</strong> {propData.type}</div>
-          <div><strong>Location:</strong> {propData.location}</div>
-          <div><strong>Size:</strong> {propData.size}</div>
-          <div><strong>Created:</strong> {propData.created}</div>
-          <div><strong>Modified:</strong> {propData.modified}</div>
-          <div style={{ marginTop: 4, paddingTop: 6, borderTop: '1px solid #808080' }}>
-            <strong>Comment:</strong> <SeqText text={propData.comment} />
-          </div>
-        </div>
-
-        <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'flex-end', gap: 6, borderTop: '1px solid #808080', paddingTop: 8 }}>
-          <button className="btn-win" style={{ width: 70 }} onClick={() => closeWindow(winId)}>OK</button>
-        </div>
-      </div>
-    );
-  }
+  const filename = filePath ? filePath.split(/[/\\]/).pop() : 'Untitled';
 
   // If this is opened as the README properties dialog
   if (isReadmeProp) {
@@ -102,10 +62,6 @@ export default function Notepad({ winId, filePath, panel, content: propContent, 
       </div>
     );
   }
-
-  const openAboutDialog = () => {
-    setAboutOpen(true);
-  };
 
   const menus = [
     {
@@ -152,7 +108,7 @@ export default function Notepad({ winId, filePath, panel, content: propContent, 
       items: [
         { label: 'Help Topics', disabled: true },
         { separator: true },
-        { label: 'About Notepad', action: openAboutDialog },
+        { label: 'About Notepad', action: () => setAboutOpen(true) },
       ],
     },
   ];
@@ -160,47 +116,27 @@ export default function Notepad({ winId, filePath, panel, content: propContent, 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontSize: 11, position: 'relative' }}>
       <MenuBar menus={menus} />
-      {readOnly || /\[SEQ\]/i.test(text) ? (
-        <div
-          style={{
-            flex: 1,
-            fontFamily: 'Courier New, monospace',
-            fontSize: 12,
-            padding: 6,
-            background: 'white',
-            color: '#000',
-            whiteSpace: wordWrap ? 'pre-wrap' : 'pre',
-            overflowX: wordWrap ? 'hidden' : 'auto',
-            overflowY: 'auto',
-            lineHeight: 1.4,
-            userSelect: 'text',
-            cursor: 'text',
-          }}
-        >
-          <SeqText text={text} />
-        </div>
-      ) : (
-        <textarea
-          style={{
-            flex: 1,
-            resize: 'none',
-            border: 'none',
-            outline: 'none',
-            fontFamily: 'Courier New, monospace',
-            fontSize: 12,
-            padding: 6,
-            background: 'white',
-            color: '#000',
-            whiteSpace: wordWrap ? 'pre-wrap' : 'pre',
-            overflowX: wordWrap ? 'hidden' : 'auto',
-            overflowY: 'auto',
-            lineHeight: 1.4,
-          }}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          spellCheck={false}
-        />
-      )}
+      <textarea
+        style={{
+          flex: 1,
+          resize: 'none',
+          border: 'none',
+          outline: 'none',
+          fontFamily: 'Courier New, monospace',
+          fontSize: 12,
+          padding: 6,
+          background: 'white',
+          color: '#000',
+          whiteSpace: wordWrap ? 'pre-wrap' : 'pre',
+          overflowX: wordWrap ? 'hidden' : 'auto',
+          overflowY: 'auto',
+          lineHeight: 1.4,
+        }}
+        value={text}
+        onChange={(e) => !readOnly && setText(e.target.value)}
+        readOnly={readOnly}
+        spellCheck={false}
+      />
       <div className="win-statusbar">
         <div className="win-statusbar-panel">{filename}</div>
         <div className="win-statusbar-panel" style={{ marginLeft: 'auto' }}>
@@ -220,7 +156,7 @@ export default function Notepad({ winId, filePath, panel, content: propContent, 
             zIndex: 20,
           }}
         >
-          <div className="win-frame" style={{ width: 280, position: 'relative' }}>
+          <div className="win-frame" style={{ width: 260, position: 'relative' }}>
             <div className="win-titlebar">
               <span className="win-titlebar-title">About Notepad</span>
               <button className="win-titlebar-btn" onClick={() => setAboutOpen(false)}>✕</button>
@@ -233,9 +169,8 @@ export default function Notepad({ winId, filePath, panel, content: propContent, 
                   <div style={{ color: '#404040' }}>Version 4.7</div>
                 </div>
               </div>
-              <div style={{ borderTop: '1px solid #808080', paddingTop: 8, color: '#202020', lineHeight: 1.5 }}>
-                <div>Copyright © 1994-1998 Varma Laboratories</div>
-                {aboutEntry && <div style={{ marginTop: 4 }}><SeqText text={aboutEntry.formatted} /></div>}
+              <div style={{ borderTop: '1px solid #808080', paddingTop: 8, color: '#202020' }}>
+                Copyright © 1994-1998 Varma Laboratories
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button className="btn-win" style={{ width: 70 }} onClick={() => setAboutOpen(false)}>

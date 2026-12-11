@@ -1,86 +1,32 @@
 import React, { useState } from 'react';
 import useOsStore from '../../store/osStore';
 import Win95Icon from '../../components/common/Win95Icon';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../../components/puzzle/SeqText';
 
 // ── Individual Panels ──────────────────────────────────────────────────
 function PanelDisplay() {
-  const [tab, setTab] = useState('settings');
-  const appearanceEntry = getPlacementEntry('display-appearance');
-  const customScheme = appearanceEntry ? appearanceEntry.formatted : 'Lab Slate (Rev 55)';
-  const schemes = ['Windows Standard', customScheme, 'High Contrast Black', 'Desert'];
-  const [scheme, setScheme] = useState(customScheme);
-
-  const openAppearanceTab = () => {
-    setTab('appearance');
-  };
-
   return (
     <div style={{ padding: 12, fontSize: 11 }}>
-      <div style={{ display: 'flex', gap: 2, borderBottom: '1px solid #808080', marginBottom: 10 }}>
-        <button className={`win-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>
-          Settings
-        </button>
-        <button className={`win-tab ${tab === 'appearance' ? 'active' : ''}`} onClick={openAppearanceTab}>
-          Appearance
-        </button>
-      </div>
-
-      {tab === 'settings' && (
-        <>
-          <h3 style={{ fontWeight: 'bold', marginBottom: 8 }}>Display Settings</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <div className="win-raised" style={{ padding: 8 }}>
-              <p style={{ marginBottom: 4 }}>Screen Resolution</p>
-              <p>1024 × 768</p>
-              <br />
-              <p style={{ marginBottom: 4 }}>Color Depth</p>
-              <p>High Color (16-bit) — 65536 colors</p>
-            </div>
-            <div className="win-raised" style={{ padding: 8 }}>
-              <p style={{ marginBottom: 4 }}>Refresh Rate</p>
-              <p>60 Hz</p>
-              <br />
-              <p style={{ marginBottom: 4 }}>Adapter</p>
-              <p>Standard VGA</p>
-            </div>
-          </div>
-          <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-            <button className="btn-win">Apply</button>
-            <button className="btn-win">Advanced...</button>
-          </div>
-        </>
-      )}
-
-      {tab === 'appearance' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="win-inset" style={{ height: 96, background: scheme === 'High Contrast Black' ? '#000000' : scheme === 'Desert' ? '#a58a65' : '#008080', padding: 10, position: 'relative' }}>
-            <div className="win-frame" style={{ position: 'relative', width: 210, height: 64 }}>
-              <div className="win-titlebar" style={{ fontSize: 10 }}>
-                <span className="win-titlebar-title">Active Window</span>
-              </div>
-              <div style={{ padding: 6, fontSize: 10, background: '#c0c0c0', flex: 1 }}>
-                Scheme: <SeqText text={scheme} />
-              </div>
-            </div>
-          </div>
-
-          <div className="win-raised" style={{ padding: 8 }}>
-            <label style={{ display: 'block', marginBottom: 4, fontWeight: 'bold' }}>Color Scheme:</label>
-            <select
-              className="win-select"
-              style={{ width: '100%' }}
-              value={scheme}
-              onChange={(e) => setScheme(e.target.value)}
-            >
-              {schemes.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
+      <h3 style={{ fontWeight: 'bold', marginBottom: 8 }}>Display Settings</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div className="win-raised" style={{ padding: 8 }}>
+          <p style={{ marginBottom: 4 }}>Screen Resolution</p>
+          <p>1024 × 768</p>
+          <br />
+          <p style={{ marginBottom: 4 }}>Color Depth</p>
+          <p>High Color (16-bit) — 65536 colors</p>
         </div>
-      )}
+        <div className="win-raised" style={{ padding: 8 }}>
+          <p style={{ marginBottom: 4 }}>Refresh Rate</p>
+          <p>60 Hz</p>
+          <br />
+          <p style={{ marginBottom: 4 }}>Adapter</p>
+          <p>Standard VGA</p>
+        </div>
+      </div>
+      <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+        <button className="btn-win">Apply</button>
+        <button className="btn-win">Advanced...</button>
+      </div>
     </div>
   );
 }
@@ -213,53 +159,17 @@ function PanelSounds() {
 }
 
 function PanelDateTime() {
-  const [tab, setTab] = useState('datetime');
-  const tzEntry = getPlacementEntry('datetime-timezone');
-
-  const openTimezoneTab = () => {
-    setTab('timezone');
-  };
-
   return (
     <div style={{ padding: 12, fontSize: 11 }}>
-      <div style={{ display: 'flex', gap: 2, borderBottom: '1px solid #808080', marginBottom: 10 }}>
-        <button className={`win-tab ${tab === 'datetime' ? 'active' : ''}`} onClick={() => setTab('datetime')}>
-          Date & Time
-        </button>
-        <button className={`win-tab ${tab === 'timezone' ? 'active' : ''}`} onClick={openTimezoneTab}>
-          Time Zone
-        </button>
+      <h3 style={{ fontWeight: 'bold', marginBottom: 8 }}>Date & Time</h3>
+      <div className="win-raised" style={{ padding: 8, marginBottom: 8 }}>
+        <p>Date: December 4, 1998</p>
+        <p>Time: 11:58:07 PM</p>
       </div>
-
-      {tab === 'datetime' && (
-        <>
-          <h3 style={{ fontWeight: 'bold', marginBottom: 8 }}>Date & Time</h3>
-          <div className="win-raised" style={{ padding: 8, marginBottom: 8 }}>
-            <p>Date: December 4, 1998</p>
-            <p>Time: 11:58:07 PM</p>
-          </div>
-          <div className="win-raised" style={{ padding: 8 }}>
-            <p>Current Time Zone:</p>
-            <p>(GMT+5:30) India Standard Time</p>
-          </div>
-        </>
-      )}
-
-      {tab === 'timezone' && (
-        <>
-          <h3 style={{ fontWeight: 'bold', marginBottom: 8 }}>Time Zone</h3>
-          <div className="win-raised" style={{ padding: 8, marginBottom: 8 }}>
-            <p style={{ marginBottom: 4 }}>Selected Time Zone:</p>
-            <p>(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi</p>
-            <p style={{ color: '#404040', marginTop: 4 }}>UTC offset: +5:30</p>
-          </div>
-          {tzEntry && (
-            <div className="win-inset" style={{ padding: 8, background: '#ffffff', color: '#202020' }}>
-              <SeqText text={tzEntry.formatted} />
-            </div>
-          )}
-        </>
-      )}
+      <div className="win-raised" style={{ padding: 8 }}>
+        <p>Time Zone:</p>
+        <p>(GMT+5:30) India Standard Time — UTC offset: +5:30</p>
+      </div>
     </div>
   );
 }

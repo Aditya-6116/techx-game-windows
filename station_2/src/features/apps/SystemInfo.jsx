@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import useOsStore from '../../store/osStore';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../../components/puzzle/SeqText';
 
 export default function SystemInfo({ winId }) {
   const [activeTab, setActiveTab] = useState('general');
   const closeWindow = useOsStore((s) => s.closeWindow);
-  const entry = getPlacementEntry('system-properties-general');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', fontSize: 11, background: '#c0c0c0' }}>
@@ -52,7 +49,6 @@ export default function SystemInfo({ winId }) {
                 <div>Dr. D. Varma</div>
                 <div style={{ color: '#404040' }}>Varma Bio-Cybernetics Research Division</div>
                 <div style={{ color: '#606060', fontSize: 10, marginTop: 2 }}>Product ID: 52409-OEM-0019482-11928</div>
-                {entry && <div style={{ color: '#404040', marginTop: 2 }}><SeqText text={entry.formatted} /></div>}
               </fieldset>
 
               <fieldset style={{ border: '1px solid #808080', padding: 8 }}>

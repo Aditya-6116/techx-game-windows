@@ -1,10 +1,6 @@
 // Virtual filesystem for Mock OS
 // Each node: { type: 'folder'|'file', name, children?, content?, size?, created?, modified?, hidden? }
-import { getPlacementEntry } from './puzzleConfig';
-
-const nestedEntry = getPlacementEntry('nested-notepad-file');
-const networkEntry = getPlacementEntry('network-neighborhood');
-const networkShareName = networkEntry ? networkEntry.formatted : 'WS-BENCH-66';
+import { getFilesystemMounts } from './puzzleConfig';
 
 const fileSystem = {
   'A:': {
@@ -39,7 +35,6 @@ const fileSystem = {
             modified: '02/20/1998',
             content: 'Access denied.',
             accessDenied: true,
-            errorDialog: true,
           },
           'MEETING_NOTES.TXT': {
             type: 'file',
@@ -74,7 +69,6 @@ const fileSystem = {
             size: '4.5 KB',
             created: '11/01/1998',
             modified: '11/15/1998',
-            hasCommentProp: true,
             content:
               'Monthly Laboratory Report — November 1998\n\nPrincipal Investigator: Dr. D. Varma\nDepartment: Applied Research Division\n\nSummary:\nExperiments conducted this month focused on baseline readings. Results are within expected parameters.\n\nEquipment status: Operational\nSample inventory: Adequate\nNext review: December 1998\n\n[Signed: D. Varma]',
           },
@@ -248,21 +242,6 @@ const fileSystem = {
                 modified: '01/08/1997',
                 content: 'Annual Report 1996\n\n[Content archived — contact records office]',
               },
-              Q4_Archive: {
-                type: 'folder',
-                name: 'Q4_Archive',
-                children: {
-                  'BENCH_CALIBRATION.TXT': {
-                    type: 'file',
-                    name: 'BENCH_CALIBRATION.TXT',
-                    size: '1.4 KB',
-                    created: '11/18/1998',
-                    modified: '11/18/1998',
-                    isNestedPuzzleFile: true,
-                    content: nestedEntry ? nestedEntry.formatted : 'Bench Calibration Record',
-                  },
-                },
-              },
             },
           },
         },
@@ -333,27 +312,82 @@ const fileSystem = {
           },
         },
       },
-      'BACKUP-SRV': {
-        type: 'folder',
-        name: 'BACKUP-SRV',
-        children: {
-          'MIRROR_INFO.TXT': {
-            type: 'file',
-            name: 'MIRROR_INFO.TXT',
-            size: '0.6 KB',
-            created: '11/10/1998',
-            modified: '11/10/1998',
-            content: 'Automated nightly mirror volume.\nLast verified: 12/03/1998 02:00 AM.',
-          },
-        },
-      },
-      [networkShareName]: {
-        type: 'folder',
-        name: networkShareName,
-        children: {},
-      },
     },
   },
 };
+
+export function findChildKey(childrenObj, targetName) {
+  if (!childrenObj || !targetName) return null;
+  if (Object.prototype.hasOwnProperty.call(childrenObj, targetName)) return targetName;
+  const lower = targetName.toLowerCase();
+  return Object.keys(childrenObj).find((k) => k.toLowerCase() === lower) || null;
+}
+
+export function resolveFsPath(pathStr) {
+  if (!pathStr || pathStr === 'root') return null;
+  const parts = pathStr.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (parts.length === 0) return null;
+  const driveKey = findChildKey(fileSystem, parts[0]);
+  if (!driveKey) return null;
+
+  let node = fileSystem[driveKey];
+  const canonicalParts = [driveKey];
+
+  for (let i = 1; i < parts.length; i++) {
+    if (!node.children) return null;
+    const childKey = findChildKey(node.children, parts[i]);
+    if (!childKey) return null;
+    node = node.children[childKey];
+    canonicalParts.push(childKey);
+  }
+
+  return { node, canonicalPath: canonicalParts.join('/') };
+}
+
+function mountConfiguredFiles() {
+  const mounts = getFilesystemMounts();
+  for (const item of mounts) {
+    const parts = item.folderPath.replace(/\\/g, '/').split('/').filter(Boolean);
+    if (parts.length === 0) continue;
+    const driveKey = findChildKey(fileSystem, parts[0]);
+    if (!driveKey) continue;
+
+    let current = fileSystem[driveKey];
+    for (let i = 1; i < parts.length; i++) {
+      const seg = parts[i];
+      if (!current.children) current.children = {};
+      const existingKey = findChildKey(current.children, seg);
+      const isLeafFolder = i === parts.length - 1;
+      if (existingKey) {
+        current = current.children[existingKey];
+        if (isLeafFolder && item.hiddenFolder) {
+          current.hidden = true;
+        }
+      } else {
+        const folderNode = {
+          type: 'folder',
+          name: seg,
+          hidden: isLeafFolder ? item.hiddenFolder : false,
+          children: {},
+        };
+        current.children[seg] = folderNode;
+        current = folderNode;
+      }
+    }
+
+    if (!current.children) current.children = {};
+    current.children[item.fileName] = {
+      type: 'file',
+      name: item.fileName,
+      size: item.size || '0.2 KB',
+      created: item.created || '12/04/1998',
+      modified: item.modified || '12/04/1998',
+      hidden: item.hiddenFile,
+      content: item.content,
+    };
+  }
+}
+
+mountConfiguredFiles();
 
 export default fileSystem;

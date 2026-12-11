@@ -1,25 +1,13 @@
 import React, { useState, useCallback } from 'react';
 import MenuBar from '../../components/menus/MenuBar';
-import fileSystem from '../../data/fileSystem';
+import fileSystem, { resolveFsPath } from '../../data/fileSystem';
 import useOsStore from '../../store/osStore';
 import Win95Icon from '../../components/common/Win95Icon';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../../components/puzzle/SeqText';
 
 // Navigate a path string like 'C:/Lab/Records' through the fileSystem
 function resolvePath(pathStr) {
-  if (!pathStr || pathStr === 'root') return null; // root level — show drives
-  const parts = pathStr.replace(/\\/g, '/').split('/').filter(Boolean);
-  const drive = parts[0]; // e.g. 'C:'
-  if (!fileSystem[drive]) return null;
-  if (parts.length === 1) return fileSystem[drive];
-  let node = fileSystem[drive];
-  for (let i = 1; i < parts.length; i++) {
-    if (!node.children) return null;
-    node = node.children[parts[i]];
-    if (!node) return null;
-  }
-  return node;
+  const resolved = resolveFsPath(pathStr);
+  return resolved ? resolved.node : null;
 }
 
 function getDriveIcon(key) {
@@ -30,25 +18,28 @@ function getDriveIcon(key) {
   return 'hard-drive';
 }
 
-function getChildren(pathStr) {
+function getChildren(pathStr, showHidden) {
   if (!pathStr || pathStr === 'root') {
-    // Return drives
     return Object.entries(fileSystem).map(([key, val]) => ({
       name: val.label || key,
       key,
       type: 'drive',
       icon: getDriveIcon(key),
+      hidden: false,
     }));
   }
   const node = resolvePath(pathStr);
   if (!node || !node.children) return [];
-  return Object.entries(node.children).map(([name, child]) => ({
-    name,
-    key: name,
-    type: child.type || 'file',
-    icon: child.type === 'folder' ? 'folder' : name,
-    child,
-  }));
+  return Object.entries(node.children)
+    .filter(([, child]) => showHidden || !child.hidden)
+    .map(([name, child]) => ({
+      name,
+      key: name,
+      type: child.type || 'file',
+      icon: child.type === 'folder' ? 'folder' : name,
+      hidden: Boolean(child.hidden),
+      child,
+    }));
 }
 
 function pathUp(pathStr) {
@@ -69,7 +60,10 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   const [histIdx, setHistIdx] = useState(0);
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('list'); // 'list' | 'details'
+  const [showHidden, setShowHidden] = useState(false);
+
   const openWindow = useOsStore((s) => s.openWindow);
+  const closeWindow = useOsStore((s) => s.closeWindow);
   const openContextMenu = useOsStore((s) => s.openContextMenu);
 
   const navigate = useCallback(
@@ -99,7 +93,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   };
   const goUp = () => navigate(pathUp(path));
 
-  const items = getChildren(path);
+  const items = getChildren(path, showHidden);
 
   const openItem = (item) => {
     if (item.type === 'drive' || item.type === 'folder') {
@@ -107,16 +101,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
     } else {
       const filePath = pathJoin(path, item.key);
       const child = item.child;
-      if (child?.errorDialog) {
-        openWindow({
-          app: 'errordialog',
-          title: `${item.name} - Error`,
-          icon: 'document',
-          width: 340,
-          height: 210,
-          props: { fileName: item.name },
-        });
-      } else if (child?.accessDenied) {
+      if (child?.accessDenied) {
         openWindow({
           app: 'notepad',
           title: item.name,
@@ -155,38 +140,11 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   const openPropertiesFor = (item) => {
     const node = item.child;
     const isReadme = item.name === 'README.TXT' || node?.isReadme;
-    const isCommentProp = Boolean(node?.hasCommentProp);
-
-    if (isCommentProp) {
-      const propEntry = getPlacementEntry('file-properties');
-      openWindow({
-        app: 'notepad',
-        title: `${item.name} Properties`,
-        icon: 'document',
-        width: 340,
-        height: 280,
-        props: {
-          readOnly: true,
-          isFileProp: true,
-          propData: {
-            name: item.name,
-            type: 'Text Document',
-            location: path.replace(/\//g, '\\'),
-            size: node?.size || '—',
-            created: node?.created || '—',
-            modified: node?.modified || '—',
-            comment: propEntry ? propEntry.formatted : 'Archive Batch',
-          },
-        },
-      });
-      return;
-    }
-
     const content = `${item.name} Properties\n\nType: ${
       item.type === 'folder' ? 'Folder' : isReadme ? 'Text Document — Plain text' : 'Text Document'
     }\nLocation: ${path}\nSize: ${node?.size || '—'}\nCreated: ${node?.created || '—'}\nModified: ${
       node?.modified || '—'
-    }`;
+    }${node?.hidden ? '\nAttributes: Hidden' : ''}`;
 
     openWindow({
       app: 'notepad',
@@ -202,19 +160,20 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
     });
   };
 
-  const renderItemName = (item) => {
-    return <SeqText text={item.name} />;
-  };
-
   const displayPath = path === 'root' ? 'My Computer' : path.replace(/\//g, '\\');
 
   const menus = [
-    { label: 'File', items: [{ label: 'Close', action: () => {} }] },
+    { label: 'File', items: [{ label: 'Close', action: () => closeWindow(winId) }] },
     {
       label: 'View',
       items: [
-        { label: 'List', action: () => setView('list') },
-        { label: 'Details', action: () => setView('details') },
+        { label: view === 'list' ? '✓ List' : '  List', action: () => setView('list') },
+        { label: view === 'details' ? '✓ Details' : '  Details', action: () => setView('details') },
+        { separator: true },
+        {
+          label: showHidden ? '✓ Show Hidden Files' : '  Show Hidden Files',
+          action: () => setShowHidden((s) => !s),
+        },
       ],
     },
     { label: 'Help', items: [{ label: 'About', disabled: true }] },
@@ -300,6 +259,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
                   style={{
                     background: selected === item.key ? 'var(--win-highlight)' : 'transparent',
                     color: selected === item.key ? 'white' : 'black',
+                    opacity: item.hidden ? 0.68 : 1,
                   }}
                   onClick={() => setSelected(item.key)}
                   onDoubleClick={() => openItem(item)}
@@ -308,7 +268,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
                   <td style={{ padding: '2px 4px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <Win95Icon name={item.icon} size={16} />
-                      {renderItemName(item)}
+                      {item.name}
                     </span>
                   </td>
                   <td style={{ padding: '1px 4px' }}>{item.child?.size || (item.type === 'folder' || item.type === 'drive' ? '' : '—')}</td>
@@ -340,13 +300,14 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
                   background: selected === item.key ? 'var(--win-highlight)' : 'transparent',
                   color: selected === item.key ? 'white' : 'black',
                   border: selected === item.key ? '1px dotted #000' : '1px solid transparent',
+                  opacity: item.hidden ? 0.68 : 1,
                 }}
                 onClick={() => setSelected(item.key)}
                 onDoubleClick={() => openItem(item)}
                 onContextMenu={(e) => handleContextMenu(e, item)}
               >
                 <Win95Icon name={item.icon} size={32} />
-                <span style={{ fontSize: 10, textAlign: 'center', wordBreak: 'break-word' }}>{renderItemName(item)}</span>
+                <span style={{ fontSize: 10, textAlign: 'center', wordBreak: 'break-word' }}>{item.name}</span>
               </div>
             ))}
             {items.length === 0 && (

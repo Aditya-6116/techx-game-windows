@@ -1,8 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import useOsStore from '../../store/osStore';
 import Win95Icon from '../common/Win95Icon';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../puzzle/SeqText';
 
 function useClock() {
   const [time, setTime] = useState(new Date());
@@ -15,7 +13,6 @@ function useClock() {
 
 export default function Taskbar() {
   const windows = useOsStore(s => s.windows);
-  const windowOrder = useOsStore(s => s.windowOrder);
   const activeWindow = useOsStore(s => s.activeWindow);
   const toggleStartMenu = useOsStore(s => s.toggleStartMenu);
   const startMenuOpen = useOsStore(s => s.startMenuOpen);
@@ -23,31 +20,6 @@ export default function Taskbar() {
   const minimizeWindow = useOsStore(s => s.minimizeWindow);
   const openWindow = useOsStore(s => s.openWindow);
   const time = useClock();
-
-  const [clockTooltipVisible, setClockTooltipVisible] = useState(false);
-  const hoverTimerRef = useRef(null);
-  const clockEntry = getPlacementEntry('taskbar-clock-tooltip');
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    };
-  }, []);
-
-  const handleClockEnter = () => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    hoverTimerRef.current = setTimeout(() => {
-      setClockTooltipVisible(true);
-    }, 3000);
-  };
-
-  const handleClockLeave = () => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setClockTooltipVisible(false);
-  };
 
   const allWindows = Object.values(windows);
 
@@ -103,44 +75,7 @@ export default function Taskbar() {
         >
           <Win95Icon name="syslog" size={14} />
         </span>
-        <span
-          style={{ marginLeft: 4, position: 'relative', cursor: 'default' }}
-          onMouseEnter={handleClockEnter}
-          onMouseLeave={handleClockLeave}
-          onDoubleClick={() =>
-            openWindow({
-              id: 'datetime-props',
-              app: 'controlpanel',
-              title: 'Date/Time Properties',
-              icon: 'datetime',
-              width: 560,
-              height: 420,
-              props: { panel: 'datetime' },
-            })
-          }
-        >
-          {time}
-          {clockTooltipVisible && clockEntry && (
-            <div
-              style={{
-                position: 'fixed',
-                bottom: 34,
-                right: 6,
-                background: '#ffffe1',
-                color: '#000000',
-                border: '1px solid #000000',
-                padding: '2px 6px',
-                fontSize: 11,
-                whiteSpace: 'nowrap',
-                boxShadow: '1px 1px 2px rgba(0,0,0,0.35)',
-                zIndex: 30001,
-                pointerEvents: 'none',
-              }}
-            >
-              {clockEntry.formatted ? <SeqText text={clockEntry.formatted} /> : null}
-            </div>
-          )}
-        </span>
+        <span style={{ marginLeft: 4 }}>{time}</span>
       </div>
     </div>
   );

@@ -2,10 +2,19 @@ import React, { useState } from 'react';
 import MenuBar from '../../components/menus/MenuBar';
 import useOsStore from '../../store/osStore';
 import Win95Icon from '../../components/common/Win95Icon';
-import { getPlacementEntry } from '../../data/puzzleConfig';
+import { getRecycleBinBreadcrumbs } from '../../data/puzzleConfig';
 
 function getInitialDeletedItems() {
-  const recEntry = getPlacementEntry('recycle-bin-file');
+  const crumbItems = getRecycleBinBreadcrumbs().map((b) => ({
+    name: b.fileName,
+    originalLoc: b.folderPath.replace(/\//g, '\\'),
+    dateDeleted: b.dateDeleted || '12/04/1998 18:10',
+    size: b.size || '0.4 KB',
+    type: 'Text Document',
+    content: b.text,
+    trackedId: b.id,
+  }));
+
   return [
     {
       name: 'corrupted_echo_trace.tmp',
@@ -23,15 +32,7 @@ function getInitialDeletedItems() {
       type: 'Text Document',
       content: 'MEMO DRAFT (DISCARDED)\n\nTo: Director\nFrom: Dr. D. Varma\n\nI have noticed discrepancies in our after-hours lab access records. Specifically, terminal sessions logged under priority code A-17 do not match scheduled maintenance windows.\n\nI will audit the system event viewer directly.',
     },
-    {
-      name: 'audit_recovery_98.txt',
-      originalLoc: 'C:\\Lab\\Records',
-      dateDeleted: '12/02/1998 15:05',
-      size: '0.6 KB',
-      type: 'Text Document',
-      isPuzzleFile: true,
-      content: recEntry ? recEntry.formatted : 'SYSTEM RECOVERY LOG',
-    },
+    ...crumbItems,
     {
       name: 'lab_cleaning_schedule_nov.doc',
       originalLoc: 'C:\\Documents',
@@ -47,6 +48,7 @@ export default function RecycleBin({ winId }) {
   const [items, setItems] = useState(getInitialDeletedItems);
   const [selected, setSelected] = useState(null);
   const openWindow = useOsStore((s) => s.openWindow);
+  const closeWindow = useOsStore((s) => s.closeWindow);
 
   const handleEmpty = () => {
     setItems([]);
@@ -70,7 +72,7 @@ export default function RecycleBin({ winId }) {
       items: [
         { label: 'Empty Recycle Bin', action: handleEmpty, disabled: items.length === 0 },
         { separator: true },
-        { label: 'Close', action: () => {} },
+        { label: 'Close', action: () => closeWindow(winId) },
       ],
     },
     { label: 'View', items: [{ label: 'Details', action: () => {} }] },

@@ -11,9 +11,6 @@ import Paint from '../features/apps/Paint';
 import CharacterMap from '../features/apps/CharacterMap';
 import SystemInfo from '../features/apps/SystemInfo';
 import RecycleBin from '../features/apps/RecycleBin';
-import Minesweeper from '../features/apps/Minesweeper';
-import ResourceMeter from '../features/apps/ResourceMeter';
-import ErrorDialog from '../features/apps/ErrorDialog';
 
 export default function AppRouter({ win }) {
   const { app, props = {} } = win;
@@ -42,12 +39,6 @@ export default function AppRouter({ win }) {
       return <SystemInfo winId={win.id} {...props} />;
     case 'recycle':
       return <RecycleBin winId={win.id} {...props} />;
-    case 'minesweeper':
-      return <Minesweeper winId={win.id} {...props} />;
-    case 'resmeter':
-      return <ResourceMeter winId={win.id} {...props} />;
-    case 'errordialog':
-      return <ErrorDialog winId={win.id} {...props} />;
     default:
       return (
         <div style={{ padding: 12, fontFamily: 'inherit', fontSize: 11 }}>

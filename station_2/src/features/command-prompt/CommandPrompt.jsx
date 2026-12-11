@@ -1,73 +1,79 @@
 import React, { useState, useRef, useEffect } from 'react';
 import useOsStore from '../../store/osStore';
-import { getPlacementEntry } from '../../data/puzzleConfig';
-import SeqText from '../../components/puzzle/SeqText';
+import { resolveFsPath } from '../../data/fileSystem';
 
-const PROMPT = 'C:\\LAB>';
+function formatPrompt(cwd) {
+  return `${cwd.replace(/\//g, '\\').toUpperCase()}>`;
+}
 
-const INITIAL_LINES = [
-  { type: 'text', content: 'VarmaOS [Version 4.7.1998]' },
-  { type: 'text', content: 'Copyright (C) 1998 Varma Laboratory.' },
-  { type: 'text', content: '' },
-  { type: 'text', content: `${PROMPT}` },
-];
-
-const COMMANDS = {
-  help: () =>
-    `Available commands:
-  help         — Show this list
-  dir          — List current directory
-  type <file>  — Display file contents
-  cd <path>    — Change directory
-  cls          — Clear screen
-  ver          — Show OS version
-  date         — Show current date
-  time         — Show current time
-  systeminfo   — Show system information
-  exit         — Close command prompt`,
-
-  dir: (arg) => {
-    if (arg === '/?') {
-      return `Displays a list of files and subdirectories in a directory.\n\n  DIR [/A]\n\n  /A  Displays files with specified attributes (including hidden).`;
+function buildTargetPath(cwd, rawArg) {
+  if (!rawArg) return cwd;
+  const cleaned = rawArg.replace(/^["']|["']$/g, '').replace(/\\/g, '/');
+  if (/^[a-z]:/i.test(cleaned)) {
+    const parts = cleaned.split('/').filter(Boolean);
+    return parts.join('/');
+  }
+  const baseParts = cwd.split('/').filter(Boolean);
+  if (cleaned.startsWith('/')) {
+    const rel = cleaned.split('/').filter(Boolean);
+    return [baseParts[0], ...rel].join('/');
+  }
+  const stack = [...baseParts];
+  for (const seg of cleaned.split('/').filter(Boolean)) {
+    if (seg === '.') continue;
+    if (seg === '..') {
+      if (stack.length > 1) stack.pop();
+    } else {
+      stack.push(seg);
     }
-    if (arg === '/a' || arg === '/ah') {
-      return ` Volume in drive C is LAB-DISK
- Volume Serial Number is 1A2B-3C4D
+  }
+  return stack.join('/');
+}
 
- Directory of C:\\LAB
+function formatDirListing(cwd, showHidden) {
+  const resolved = resolveFsPath(cwd);
+  if (!resolved) return 'The system cannot find the path specified.';
+  const { node, canonicalPath } = resolved;
+  const driveLetter = canonicalPath.split('/')[0].replace(':', '').toUpperCase();
+  const displayDir = canonicalPath.replace(/\//g, '\\').toUpperCase();
 
-04/12/1998  11:43 PM    <DIR>          .
-04/12/1998  11:43 PM    <DIR>          ..
-04/12/1998  11:43 PM    <DIR>          Records
-03/12/1998  09:15 AM    <DIR>          Research
-01/12/1998  08:00 AM    <DIR>          Old Reports
-04/12/1998  11:43 PM         2,418     README.TXT
-04/12/1998  11:45 PM    <HIDDEN>   128 MEMO.HID
-               2 File(s)         2,546 bytes
-               4 Dir(s)  1,048,576 bytes free`;
+  const children = Object.values(node.children || {}).filter(
+    (child) => showHidden || !child.hidden
+  );
+
+  const lines = [
+    ` Volume in drive ${driveLetter} is LAB-DISK`,
+    ` Volume Serial Number is 1A2B-3C4D`,
+    '',
+    ` Directory of ${displayDir}`,
+    '',
+  ];
+
+  if (canonicalPath.includes('/')) {
+    lines.push('04/12/1998  11:43 PM    <DIR>          .');
+    lines.push('04/12/1998  11:43 PM    <DIR>          ..');
+  }
+
+  let fileCount = 0;
+  let dirCount = 0;
+
+  for (const child of children) {
+    const date = child.modified || '12/04/1998';
+    const hiddenTag = child.hidden ? '[H] ' : '';
+    if (child.type === 'folder') {
+      dirCount += 1;
+      lines.push(`${date}  11:43 PM    <DIR>          ${hiddenTag}${child.name}`);
+    } else {
+      fileCount += 1;
+      const sizeStr = (child.size || '1.0 KB').padStart(10, ' ');
+      lines.push(`${date}  11:43 PM    ${sizeStr}     ${hiddenTag}${child.name}`);
     }
-    return ` Volume in drive C is LAB-DISK
- Volume Serial Number is 1A2B-3C4D
+  }
 
- Directory of C:\\LAB
-
-04/12/1998  11:43 PM    <DIR>          .
-04/12/1998  11:43 PM    <DIR>          ..
-04/12/1998  11:43 PM    <DIR>          Records
-03/12/1998  09:15 AM    <DIR>          Research
-01/12/1998  08:00 AM    <DIR>          Old Reports
-04/12/1998  11:43 PM         2,418     README.TXT
-               1 File(s)         2,418 bytes
-               4 Dir(s)  1,048,576 bytes free`;
-  },
-
-  date: () => `Current date: 12/04/1998`,
-  time: () => `Current time: 11:58:07.23 PM`,
-
-  cls: () => null, // special: clear
-
-  exit: () => '__EXIT__',
-};
+  lines.push(`               ${fileCount} File(s)`);
+  lines.push(`               ${dirCount} Dir(s)  1,048,576 bytes free`);
+  return lines.join('\n');
+}
 
 function VerOutput() {
   return (
@@ -96,29 +102,29 @@ function HelpOutput() {
   return (
     <div>
       <p>Available commands:</p>
-      <p>  help         — Show this list</p>
-      <p>  dir          — List current directory</p>
-      <p>  type &lt;file&gt;  — Display file contents</p>
-      <p>  cd &lt;path&gt;    — Change directory</p>
-      <p>  cls          — Clear screen</p>
-      <p>  ver          — Show OS version</p>
-      <p>  date         — Show current date</p>
-      <p>  time         — Show current time</p>
-      <p>  systeminfo   — Show system information</p>
-      <p>  exit         — Close command prompt</p>
+      <p>  help          — Show this list</p>
+      <p>  dir [/a]      — List directory (/a shows hidden)</p>
+      <p>  type &lt;file&gt;   — Display file contents</p>
+      <p>  notepad &lt;file&gt;— Open file in Notepad</p>
+      <p>  cd &lt;path&gt;     — Change directory</p>
+      <p>  cls           — Clear screen</p>
+      <p>  ver           — Show OS version</p>
+      <p>  date          — Show current date</p>
+      <p>  time          — Show current time</p>
+      <p>  systeminfo    — Show system information</p>
+      <p>  exit          — Close command prompt</p>
     </div>
   );
 }
 
-function cdCommand(arg) {
-  const dirs = { 'records': 'C:\\LAB\\Records', 'research': 'C:\\LAB\\Research', '..': 'C:\\', '\\': 'C:\\' };
-  const target = dirs[arg?.toLowerCase()] || null;
-  if (target) return `Changed directory to ${target}`;
-  return `The system cannot find the path specified.`;
-}
-
 export default function CommandPrompt({ winId }) {
-  const [lines, setLines] = useState(INITIAL_LINES);
+  const [cwd, setCwd] = useState('C:/Lab');
+  const [lines, setLines] = useState([
+    { type: 'text', content: 'VarmaOS [Version 4.7.1998]' },
+    { type: 'text', content: 'Copyright (C) 1998 Varma Laboratory.' },
+    { type: 'text', content: '' },
+    { type: 'text', content: formatPrompt('C:/Lab') },
+  ]);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState([]);
   const [histIdx, setHistIdx] = useState(-1);
@@ -126,6 +132,7 @@ export default function CommandPrompt({ winId }) {
   const inputRef = useRef(null);
 
   const closeWindow = useOsStore((s) => s.closeWindow);
+  const openWindow = useOsStore((s) => s.openWindow);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -133,15 +140,27 @@ export default function CommandPrompt({ winId }) {
 
   const runCommand = (raw) => {
     const trimmed = raw.trim();
-    const [cmd, ...args] = trimmed.toLowerCase().split(/\s+/);
+    const parts = trimmed.split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    const argStr = trimmed.slice(parts[0]?.length || 0).trim();
 
+    let nextCwd = cwd;
     let output = null;
     let special = null;
 
     if (!trimmed) {
       output = '';
+    } else if (/^[a-z]:$/i.test(cmd)) {
+      const targetDrive = `${cmd[0].toUpperCase()}:`;
+      const resolved = resolveFsPath(targetDrive);
+      if (resolved) {
+        nextCwd = resolved.canonicalPath;
+        output = '';
+      } else {
+        output = 'The system cannot find the drive specified.';
+      }
     } else if (cmd === 'cls') {
-      setLines([{ type: 'text', content: `${PROMPT}` }]);
+      setLines([{ type: 'text', content: formatPrompt(cwd) }]);
       setInput('');
       return;
     } else if (cmd === 'ver') {
@@ -150,37 +169,77 @@ export default function CommandPrompt({ winId }) {
       special = 'systeminfo';
     } else if (cmd === 'help') {
       special = 'help';
-    } else if (cmd === 'cd') {
-      output = cdCommand(args[0]);
+    } else if (cmd === 'date') {
+      output = 'Current date: 12/04/1998';
+    } else if (cmd === 'time') {
+      output = 'Current time: 11:58:07.23 PM';
+    } else if (cmd === 'exit') {
+      closeWindow(winId);
+      return;
     } else if (cmd === 'dir') {
-      output = COMMANDS.dir(args[0]);
-    } else if (cmd === 'type') {
-      const target = args[0];
-      if (!target) {
-        output = 'The syntax of the command is incorrect.';
-      } else if (target === 'readme.txt') {
-        output = 'README.TXT\n\nEverything you need is already here.\n\n— D.V.';
-      } else if (target === 'memo.hid') {
-        const dosEntry = getPlacementEntry('dos-command');
-        output = dosEntry ? dosEntry.formatted : 'File empty.';
+      const flag = argStr.toLowerCase();
+      if (flag === '/?') {
+        output = 'Displays a list of files and subdirectories in a directory.\n\n  DIR [/A]\n\n  /A  Displays files and folders with hidden attributes.';
+      } else if (flag && flag !== '/a' && flag !== '/ah') {
+        const targetPath = buildTargetPath(cwd, argStr);
+        output = formatDirListing(targetPath, false);
       } else {
-        output = 'The system cannot find the file specified.';
+        output = formatDirListing(cwd, flag === '/a' || flag === '/ah');
       }
-    } else if (COMMANDS[cmd]) {
-      output = COMMANDS[cmd](args[0]);
-      if (output === '__EXIT__') {
-        closeWindow(winId);
-        return;
+    } else if (cmd === 'cd' || cmd === 'cd..' || cmd === 'cd\\') {
+      const cdTarget = cmd === 'cd..' ? '..' : cmd === 'cd\\' ? '\\' : argStr;
+      if (!cdTarget) {
+        output = cwd.replace(/\//g, '\\');
+      } else {
+        const candidate = buildTargetPath(cwd, cdTarget);
+        const resolved = resolveFsPath(candidate);
+        if (!resolved) {
+          output = 'The system cannot find the path specified.';
+        } else if (resolved.node.type === 'file') {
+          output = 'The directory name is invalid.';
+        } else {
+          nextCwd = resolved.canonicalPath;
+          output = '';
+        }
+      }
+    } else if (cmd === 'type' || cmd === 'notepad') {
+      if (!argStr) {
+        output = 'The syntax of the command is incorrect.';
+      } else {
+        const candidate = buildTargetPath(cwd, argStr);
+        const resolved = resolveFsPath(candidate);
+        if (!resolved || resolved.node.type !== 'file') {
+          output = 'The system cannot find the file specified.';
+        } else if (resolved.node.accessDenied) {
+          output = 'Access is denied.';
+        } else {
+          if (cmd === 'notepad') {
+            openWindow({
+              app: 'notepad',
+              title: resolved.node.name,
+              icon: '📄',
+              width: 480,
+              height: 340,
+              props: { filePath: resolved.canonicalPath, content: resolved.node.content },
+            });
+            output = `Opened ${resolved.node.name} in Notepad.`;
+          } else {
+            output = resolved.node.content || '';
+          }
+        }
       }
     } else {
       output = `'${cmd}' is not recognized as an internal command. Type HELP.`;
     }
 
-    setHistory(h => [trimmed, ...h]);
+    const currentPrompt = formatPrompt(cwd);
+    const updatedPrompt = formatPrompt(nextCwd);
+    setCwd(nextCwd);
+    setHistory((h) => [trimmed, ...h]);
     setHistIdx(-1);
-    setLines(prev => [
-      ...prev.slice(0, -1), // remove trailing prompt
-      { type: 'text', content: `${PROMPT} ${trimmed}` },
+    setLines((prev) => [
+      ...prev.slice(0, -1),
+      { type: 'text', content: `${currentPrompt} ${trimmed}` },
       special === 'ver'
         ? { type: 'ver' }
         : special === 'systeminfo'
@@ -189,7 +248,7 @@ export default function CommandPrompt({ winId }) {
         ? { type: 'help' }
         : { type: 'text', content: output },
       { type: 'text', content: '' },
-      { type: 'text', content: `${PROMPT}` },
+      { type: 'text', content: updatedPrompt },
     ]);
     setInput('');
   };
@@ -225,16 +284,15 @@ export default function CommandPrompt({ winId }) {
             ) : line.type === 'help' ? (
               <HelpOutput />
             ) : (
-              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#c0c0c0' }}><SeqText text={line.content} /></pre>
+              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#c0c0c0' }}>{line.content}</pre>
             )}
           </div>
         ))}
-        {/* Input line */}
         <div style={{ display: 'flex' }}>
           <input
             ref={inputRef}
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             style={{ background: 'transparent', border: 'none', outline: 'none', color: '#c0c0c0', fontFamily: 'Courier New, monospace', fontSize: 12, flex: 1 }}
             autoFocus
