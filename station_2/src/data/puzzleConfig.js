@@ -15,12 +15,12 @@ export const CONFIG = {
     id: 'real-transmit',
     label: 'Transmission File',
     fileName: 'transmit(2).log',
-    folderPath: 'C:/Windows/System/RELAY',
+    folderPath: 'C:/Users/Varma/Desktop',
     hiddenFolder: false,
     hiddenFile: false,
     headerTitle: 'HQ RELAY - OUTBOUND PACKET',
     statusLine: 'STATUS: VERIFIED',
-    sequence: '76 48 35 69 24 13 55 72 50 36',
+    sequence: '163 24 46 178 15 136 122 70 204 88 31 169 147 172',
     size: '0.2 KB',
     created: '12/04/1998',
     modified: '12/04/1998',
@@ -30,12 +30,12 @@ export const CONFIG = {
     id: 'decoy-old-packet',
     label: 'Decoy File',
     fileName: 'transmit.log',
-    folderPath: 'C:/Windows/System/RELAY',
+    folderPath: 'C:/Users/Varma/Desktop',
     hiddenFolder: false,
     hiddenFile: false,
     headerTitle: 'HQ RELAY - OUTBOUND PACKET',
     statusLine: 'STATUS: EXPIRED - DO NOT USE',
-    sequence: '41 82 19 63 54 27 88 33 71 15',
+    sequence: '141 32 54 185 19 112 109 63 197 64 41 153 139 175',
     size: '0.2 KB',
     created: '11/19/1998',
     modified: '11/19/1998',
@@ -56,7 +56,7 @@ export const CONFIG = {
       modified: '12/04/1998',
       text:
         'INTERNAL DISPATCH NOTE (DISCARDED)\n\n' +
-        'All outbound RELAY logs were moved off the desktop and placed inside a system folder for safekeeping.\n' +
+        'All outbound relay logs were restored to the Desktop for quick review.\n' +
         'Make sure to verify the packet status before recording any numbers.\n\n' +
         '— Ops Desk',
     },
@@ -75,8 +75,8 @@ export const CONFIG = {
       text:
         'SYSTEM MAINTENANCE NOTE — 12/03/1998\n\n' +
         'Note to shift team:\n' +
-        'The Windows SYSTEM folder now hosts the RELAY directory for outbound packet logs.\n' +
-        'Ignore any expired packets left in the folder.',
+        'Check the outbound transmit logs on the Desktop.\n' +
+        'Ignore any expired packets.',
     },
   ],
 };

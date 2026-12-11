@@ -1,3 +1,5 @@
+import { CONFIG } from './puzzleConfig';
+
 // Desktop icon configuration
 const desktopData = [
   { id: 'my-computer',    label: 'My Computer',     icon: 'mycomputer',  app: 'mycomputer',  row: 0, col: 0 },
@@ -16,6 +18,24 @@ const desktopData = [
   { id: 'pictures',       label: 'Pictures',        icon: 'image',       app: 'explorer',    row: 4, col: 1, path: 'C:/Documents' },
   { id: 'archive',        label: 'Archive',         icon: 'archive',     app: 'explorer',    row: 5, col: 1, path: 'C:/Lab/Old Reports' },
   { id: 'personal',       label: 'Personal',        icon: 'lock',        app: 'explorer',    row: 6, col: 1, path: 'C:/Users/Varma' },
+  {
+    id: CONFIG.decoyFile.id,
+    label: CONFIG.decoyFile.fileName,
+    icon: 'syslog',
+    app: 'notepad',
+    row: 7,
+    col: 1,
+    filePath: `${CONFIG.decoyFile.folderPath}/${CONFIG.decoyFile.fileName}`,
+  },
+  {
+    id: CONFIG.realFile.id,
+    label: CONFIG.realFile.fileName,
+    icon: 'syslog',
+    app: 'notepad',
+    row: 8,
+    col: 1,
+    filePath: `${CONFIG.realFile.folderPath}/${CONFIG.realFile.fileName}`,
+  },
 ];
 
 export default desktopData;
