@@ -54,7 +54,12 @@ function WindowFrameWithContent({ id, win }) {
     e.preventDefault();
     const onMove = (me) => {
       if (!dragState.current) return;
-      moveWindow(id, me.clientX - dragState.current.startX, Math.max(0, me.clientY - dragState.current.startY));
+      const maxX = Math.max(0, window.innerWidth - 60);
+      const minX = -(win.width - 60);
+      const maxY = Math.max(0, window.innerHeight - 54);
+      const nx = Math.min(maxX, Math.max(minX, me.clientX - dragState.current.startX));
+      const ny = Math.min(maxY, Math.max(0, me.clientY - dragState.current.startY));
+      moveWindow(id, nx, ny);
     };
     const onUp = () => { dragState.current = null; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove);
@@ -67,7 +72,11 @@ function WindowFrameWithContent({ id, win }) {
     resizeState.current = { startX: e.clientX, startY: e.clientY, startW: win.width, startH: win.height };
     const onMove = (me) => {
       if (!resizeState.current) return;
-      resizeWindow(id, Math.max(240, resizeState.current.startW + me.clientX - resizeState.current.startX), Math.max(120, resizeState.current.startH + me.clientY - resizeState.current.startY));
+      const maxW = Math.max(240, window.innerWidth - win.x - 4);
+      const maxH = Math.max(120, window.innerHeight - win.y - 34);
+      const nextW = Math.min(maxW, Math.max(240, resizeState.current.startW + me.clientX - resizeState.current.startX));
+      const nextH = Math.min(maxH, Math.max(120, resizeState.current.startH + me.clientY - resizeState.current.startY));
+      resizeWindow(id, nextW, nextH);
     };
     const onUp = () => { resizeState.current = null; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove);

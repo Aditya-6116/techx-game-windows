@@ -2,36 +2,49 @@ import React, { useState } from 'react';
 import MenuBar from '../../components/menus/MenuBar';
 import useOsStore from '../../store/osStore';
 import Win95Icon from '../../components/common/Win95Icon';
+import { getPlacementEntry } from '../../data/puzzleConfig';
 
-const INITIAL_DELETED_ITEMS = [
-  {
-    name: 'corrupted_echo_trace.tmp',
-    originalLoc: 'C:\\Lab\\Research',
-    dateDeleted: '12/04/1998 21:14',
-    size: '1.2 KB',
-    type: 'TMP File',
-    content: '[HEX TRACE DUMP - BUFFER OVERFLOW ERROR]\n0x004128 FAULT IN ROUTINE ECHO_VALIDATE\nSESSION TERMINATED PREMATURELY BY REMOTE HOST.\nORIGIN: TERMINAL_A17',
-  },
-  {
-    name: 'draft_memo_re_security.txt',
-    originalLoc: 'C:\\Documents',
-    dateDeleted: '12/03/1998 17:40',
-    size: '0.8 KB',
-    type: 'Text Document',
-    content: 'MEMO DRAFT (DISCARDED)\n\nTo: Director\nFrom: Dr. D. Varma\n\nI have noticed discrepancies in our after-hours lab access records. Specifically, terminal sessions logged under priority code A-17 do not match scheduled maintenance windows.\n\nI will audit the system event viewer directly.',
-  },
-  {
-    name: 'lab_cleaning_schedule_nov.doc',
-    originalLoc: 'C:\\Documents',
-    dateDeleted: '12/01/1998 09:12',
-    size: '14.5 KB',
-    type: 'Word Document',
-    content: 'Varma Laboratory - Sanitation Schedule (November 1998)\nAll staff must ensure cleanroom doors are sealed by 20:00.',
-  },
-];
+function getInitialDeletedItems() {
+  const recEntry = getPlacementEntry('recycle-bin-file');
+  return [
+    {
+      name: 'corrupted_echo_trace.tmp',
+      originalLoc: 'C:\\Lab\\Research',
+      dateDeleted: '12/04/1998 21:14',
+      size: '1.2 KB',
+      type: 'TMP File',
+      content: '[HEX TRACE DUMP - BUFFER OVERFLOW ERROR]\n0x004128 FAULT IN ROUTINE ECHO_VALIDATE\nSESSION TERMINATED PREMATURELY BY REMOTE HOST.\nORIGIN: TERMINAL_A17',
+    },
+    {
+      name: 'draft_memo_re_security.txt',
+      originalLoc: 'C:\\Documents',
+      dateDeleted: '12/03/1998 17:40',
+      size: '0.8 KB',
+      type: 'Text Document',
+      content: 'MEMO DRAFT (DISCARDED)\n\nTo: Director\nFrom: Dr. D. Varma\n\nI have noticed discrepancies in our after-hours lab access records. Specifically, terminal sessions logged under priority code A-17 do not match scheduled maintenance windows.\n\nI will audit the system event viewer directly.',
+    },
+    {
+      name: 'audit_recovery_98.txt',
+      originalLoc: 'C:\\Lab\\Records',
+      dateDeleted: '12/02/1998 15:05',
+      size: '0.6 KB',
+      type: 'Text Document',
+      isPuzzleFile: true,
+      content: recEntry ? recEntry.formatted : 'SYSTEM RECOVERY LOG',
+    },
+    {
+      name: 'lab_cleaning_schedule_nov.doc',
+      originalLoc: 'C:\\Documents',
+      dateDeleted: '12/01/1998 09:12',
+      size: '14.5 KB',
+      type: 'Word Document',
+      content: 'Varma Laboratory - Sanitation Schedule (November 1998)\nAll staff must ensure cleanroom doors are sealed by 20:00.',
+    },
+  ];
+}
 
 export default function RecycleBin({ winId }) {
-  const [items, setItems] = useState(INITIAL_DELETED_ITEMS);
+  const [items, setItems] = useState(getInitialDeletedItems);
   const [selected, setSelected] = useState(null);
   const openWindow = useOsStore((s) => s.openWindow);
 

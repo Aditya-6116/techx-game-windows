@@ -1,5 +1,10 @@
-// Virtual filesystem for Station 2 Mock OS
+// Virtual filesystem for Mock OS
 // Each node: { type: 'folder'|'file', name, children?, content?, size?, created?, modified?, hidden? }
+import { getPlacementEntry } from './puzzleConfig';
+
+const nestedEntry = getPlacementEntry('nested-notepad-file');
+const networkEntry = getPlacementEntry('network-neighborhood');
+const networkShareName = networkEntry ? networkEntry.formatted : 'WS-BENCH-66';
 
 const fileSystem = {
   'A:': {
@@ -34,6 +39,7 @@ const fileSystem = {
             modified: '02/20/1998',
             content: 'Access denied.',
             accessDenied: true,
+            errorDialog: true,
           },
           'MEETING_NOTES.TXT': {
             type: 'file',
@@ -68,6 +74,7 @@ const fileSystem = {
             size: '4.5 KB',
             created: '11/01/1998',
             modified: '11/15/1998',
+            hasCommentProp: true,
             content:
               'Monthly Laboratory Report — November 1998\n\nPrincipal Investigator: Dr. D. Varma\nDepartment: Applied Research Division\n\nSummary:\nExperiments conducted this month focused on baseline readings. Results are within expected parameters.\n\nEquipment status: Operational\nSample inventory: Adequate\nNext review: December 1998\n\n[Signed: D. Varma]',
           },
@@ -241,6 +248,21 @@ const fileSystem = {
                 modified: '01/08/1997',
                 content: 'Annual Report 1996\n\n[Content archived — contact records office]',
               },
+              Q4_Archive: {
+                type: 'folder',
+                name: 'Q4_Archive',
+                children: {
+                  'BENCH_CALIBRATION.TXT': {
+                    type: 'file',
+                    name: 'BENCH_CALIBRATION.TXT',
+                    size: '1.4 KB',
+                    created: '11/18/1998',
+                    modified: '11/18/1998',
+                    isNestedPuzzleFile: true,
+                    content: nestedEntry ? nestedEntry.formatted : 'Bench Calibration Record',
+                  },
+                },
+              },
             },
           },
         },
@@ -310,6 +332,25 @@ const fileSystem = {
             content: 'Lab Schedule — Q4 1998\n\nMonday: Equipment calibration\nTuesday–Thursday: Experiments\nFriday: Report writing\n\n[Contact K. Singh for changes]',
           },
         },
+      },
+      'BACKUP-SRV': {
+        type: 'folder',
+        name: 'BACKUP-SRV',
+        children: {
+          'MIRROR_INFO.TXT': {
+            type: 'file',
+            name: 'MIRROR_INFO.TXT',
+            size: '0.6 KB',
+            created: '11/10/1998',
+            modified: '11/10/1998',
+            content: 'Automated nightly mirror volume.\nLast verified: 12/03/1998 02:00 AM.',
+          },
+        },
+      },
+      [networkShareName]: {
+        type: 'folder',
+        name: networkShareName,
+        children: {},
       },
     },
   },

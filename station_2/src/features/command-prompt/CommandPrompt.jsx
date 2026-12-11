@@ -1,12 +1,23 @@
 import React, { useState, useRef, useEffect } from 'react';
+import useOsStore from '../../store/osStore';
+import { getPlacementEntry } from '../../data/puzzleConfig';
+import SeqText from '../../components/puzzle/SeqText';
 
 const PROMPT = 'C:\\LAB>';
+
+const INITIAL_LINES = [
+  { type: 'text', content: 'VarmaOS [Version 4.7.1998]' },
+  { type: 'text', content: 'Copyright (C) 1998 Varma Laboratory.' },
+  { type: 'text', content: '' },
+  { type: 'text', content: `${PROMPT}` },
+];
 
 const COMMANDS = {
   help: () =>
     `Available commands:
   help         — Show this list
   dir          — List current directory
+  type <file>  — Display file contents
   cd <path>    — Change directory
   cls          — Clear screen
   ver          — Show OS version
@@ -15,8 +26,27 @@ const COMMANDS = {
   systeminfo   — Show system information
   exit         — Close command prompt`,
 
-  dir: () =>
-    ` Volume in drive C is LAB-DISK
+  dir: (arg) => {
+    if (arg === '/?') {
+      return `Displays a list of files and subdirectories in a directory.\n\n  DIR [/A]\n\n  /A  Displays files with specified attributes (including hidden).`;
+    }
+    if (arg === '/a' || arg === '/ah') {
+      return ` Volume in drive C is LAB-DISK
+ Volume Serial Number is 1A2B-3C4D
+
+ Directory of C:\\LAB
+
+04/12/1998  11:43 PM    <DIR>          .
+04/12/1998  11:43 PM    <DIR>          ..
+04/12/1998  11:43 PM    <DIR>          Records
+03/12/1998  09:15 AM    <DIR>          Research
+01/12/1998  08:00 AM    <DIR>          Old Reports
+04/12/1998  11:43 PM         2,418     README.TXT
+04/12/1998  11:45 PM    <HIDDEN>   128 MEMO.HID
+               2 File(s)         2,546 bytes
+               4 Dir(s)  1,048,576 bytes free`;
+    }
+    return ` Volume in drive C is LAB-DISK
  Volume Serial Number is 1A2B-3C4D
 
  Directory of C:\\LAB
@@ -28,7 +58,8 @@ const COMMANDS = {
 01/12/1998  08:00 AM    <DIR>          Old Reports
 04/12/1998  11:43 PM         2,418     README.TXT
                1 File(s)         2,418 bytes
-               4 Dir(s)  1,048,576 bytes free`,
+               4 Dir(s)  1,048,576 bytes free`;
+  },
 
   date: () => `Current date: 12/04/1998`,
   time: () => `Current time: 11:58:07.23 PM`,
@@ -67,6 +98,7 @@ function HelpOutput() {
       <p>Available commands:</p>
       <p>  help         — Show this list</p>
       <p>  dir          — List current directory</p>
+      <p>  type &lt;file&gt;  — Display file contents</p>
       <p>  cd &lt;path&gt;    — Change directory</p>
       <p>  cls          — Clear screen</p>
       <p>  ver          — Show OS version</p>
@@ -86,17 +118,14 @@ function cdCommand(arg) {
 }
 
 export default function CommandPrompt({ winId }) {
-  const [lines, setLines] = useState([
-    { type: 'text', content: 'VarmaOS [Version 4.7.1998]' },
-    { type: 'text', content: 'Copyright (C) 1998 Varma Laboratory.' },
-    { type: 'text', content: '' },
-    { type: 'text', content: `${PROMPT}` },
-  ]);
+  const [lines, setLines] = useState(INITIAL_LINES);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState([]);
   const [histIdx, setHistIdx] = useState(-1);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  const closeWindow = useOsStore((s) => s.closeWindow);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -123,9 +152,26 @@ export default function CommandPrompt({ winId }) {
       special = 'help';
     } else if (cmd === 'cd') {
       output = cdCommand(args[0]);
+    } else if (cmd === 'dir') {
+      output = COMMANDS.dir(args[0]);
+    } else if (cmd === 'type') {
+      const target = args[0];
+      if (!target) {
+        output = 'The syntax of the command is incorrect.';
+      } else if (target === 'readme.txt') {
+        output = 'README.TXT\n\nEverything you need is already here.\n\n— D.V.';
+      } else if (target === 'memo.hid') {
+        const dosEntry = getPlacementEntry('dos-command');
+        output = dosEntry ? dosEntry.formatted : 'File empty.';
+      } else {
+        output = 'The system cannot find the file specified.';
+      }
     } else if (COMMANDS[cmd]) {
-      output = COMMANDS[cmd]();
-      if (output === '__EXIT__') { /* handled by parent */ return; }
+      output = COMMANDS[cmd](args[0]);
+      if (output === '__EXIT__') {
+        closeWindow(winId);
+        return;
+      }
     } else {
       output = `'${cmd}' is not recognized as an internal command. Type HELP.`;
     }
@@ -179,7 +225,7 @@ export default function CommandPrompt({ winId }) {
             ) : line.type === 'help' ? (
               <HelpOutput />
             ) : (
-              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#c0c0c0' }}>{line.content}</pre>
+              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#c0c0c0' }}><SeqText text={line.content} /></pre>
             )}
           </div>
         ))}

@@ -2,8 +2,9 @@ import React, { useState, useCallback } from 'react';
 import MenuBar from '../../components/menus/MenuBar';
 import fileSystem from '../../data/fileSystem';
 import useOsStore from '../../store/osStore';
-import HiddenChar from '../../components/puzzle/HiddenChar';
 import Win95Icon from '../../components/common/Win95Icon';
+import { getPlacementEntry } from '../../data/puzzleConfig';
+import SeqText from '../../components/puzzle/SeqText';
 
 // Navigate a path string like 'C:/Lab/Records' through the fileSystem
 function resolvePath(pathStr) {
@@ -106,7 +107,16 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
     } else {
       const filePath = pathJoin(path, item.key);
       const child = item.child;
-      if (child?.accessDenied) {
+      if (child?.errorDialog) {
+        openWindow({
+          app: 'errordialog',
+          title: `${item.name} - Error`,
+          icon: 'document',
+          width: 340,
+          height: 210,
+          props: { fileName: item.name },
+        });
+      } else if (child?.accessDenied) {
         openWindow({
           app: 'notepad',
           title: item.name,
@@ -145,6 +155,33 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   const openPropertiesFor = (item) => {
     const node = item.child;
     const isReadme = item.name === 'README.TXT' || node?.isReadme;
+    const isCommentProp = Boolean(node?.hasCommentProp);
+
+    if (isCommentProp) {
+      const propEntry = getPlacementEntry('file-properties');
+      openWindow({
+        app: 'notepad',
+        title: `${item.name} Properties`,
+        icon: 'document',
+        width: 340,
+        height: 280,
+        props: {
+          readOnly: true,
+          isFileProp: true,
+          propData: {
+            name: item.name,
+            type: 'Text Document',
+            location: path.replace(/\//g, '\\'),
+            size: node?.size || '—',
+            created: node?.created || '—',
+            modified: node?.modified || '—',
+            comment: propEntry ? propEntry.formatted : 'Archive Batch',
+          },
+        },
+      });
+      return;
+    }
+
     const content = `${item.name} Properties\n\nType: ${
       item.type === 'folder' ? 'Folder' : isReadme ? 'Text Document — Plain text' : 'Text Document'
     }\nLocation: ${path}\nSize: ${node?.size || '—'}\nCreated: ${node?.created || '—'}\nModified: ${
@@ -166,14 +203,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   };
 
   const renderItemName = (item) => {
-    if (item.name === 'Records' && path.includes('Lab')) {
-      return (
-        <span>
-          Records (<HiddenChar clueId="clue-09" fallbackChar="E" />)
-        </span>
-      );
-    }
-    return item.name;
+    return <SeqText text={item.name} />;
   };
 
   const displayPath = path === 'root' ? 'My Computer' : path.replace(/\//g, '\\');
@@ -181,7 +211,7 @@ export default function FileExplorer({ winId, initialPath = 'root' }) {
   const menus = [
     { label: 'File', items: [{ label: 'Close', action: () => {} }] },
     {
-      label: <span>View (<HiddenChar clueId="clue-11" fallbackChar="E" />)</span>,
+      label: 'View',
       items: [
         { label: 'List', action: () => setView('list') },
         { label: 'Details', action: () => setView('details') },

@@ -78,7 +78,7 @@ const topics = [
           <span style={{ color: '#404040' }}>Build:</span>         <span>447-1998</span>
           <span style={{ color: '#404040' }}>Owner:</span>         <span>D. Varma</span>
           <span style={{ color: '#404040' }}>Organisation:</span>  <span>Applied Research Division</span>
-          <span style={{ color: '#404040' }}>Serial:</span>        <span>ARD-1998-0042</span>
+          <span style={{ color: '#404040' }}>Serial:</span>        <span>ARD-1998-0040</span>
         </div>
       </div>
     ),

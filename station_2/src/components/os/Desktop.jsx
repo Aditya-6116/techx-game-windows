@@ -7,7 +7,6 @@ import StartMenu from '../taskbar/StartMenu';
 import ContextMenu from '../menus/ContextMenu';
 import WindowManager from './WindowManager';
 import Toast from '../puzzle/Toast';
-import EvidencePanel from '../puzzle/EvidencePanel';
 
 import wallpaperImg from '../../assets/wallpaper.jpg';
 
@@ -56,21 +55,25 @@ export default function Desktop() {
       onClick={handleDesktopClick}
       onContextMenu={handleDesktopContextMenu}
     >
-      {/* Desktop Icons — two columns */}
+      {/* Desktop Icons — flows down column-by-column above taskbar */}
       <div
         style={{
           position: 'absolute',
           top: 8,
           left: 8,
+          bottom: 38,
           display: 'grid',
-          gridTemplateColumns: 'repeat(2, 76px)',
-          gridAutoRows: '80px',
+          gridAutoFlow: 'column',
+          gridTemplateRows: 'repeat(auto-fill, 78px)',
+          gridAutoColumns: '76px',
           gap: '4px',
+          pointerEvents: 'none',
         }}
-        onClick={e => e.stopPropagation()}
       >
         {desktopData.map(icon => (
-          <DesktopIcon key={icon.id} icon={icon} />
+          <div key={icon.id} style={{ pointerEvents: 'auto' }}>
+            <DesktopIcon icon={icon} />
+          </div>
         ))}
       </div>
 
@@ -80,7 +83,6 @@ export default function Desktop() {
       {/* UI overlays */}
       <ContextMenu />
       <StartMenu />
-      <EvidencePanel />
       <Toast />
       <Taskbar />
     </div>

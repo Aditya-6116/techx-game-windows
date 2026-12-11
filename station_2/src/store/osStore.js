@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import hiddenCharacters from '../data/hiddenCharacters';
 
 let zCounter = 100;
 
@@ -20,15 +19,23 @@ const useOsStore = create((set, get) => ({
         order.push(id);
         return { windows: wins, windowOrder: order, activeWindow: id };
       }
+      const maxW = Math.max(240, window.innerWidth - 16);
+      const maxH = Math.max(160, window.innerHeight - 42);
+      const width = Math.min(config.width || 520, maxW);
+      const height = Math.min(config.height || 360, maxH);
+      const rawX = config.x ?? 80 + (Object.keys(state.windows).length % 8) * 24;
+      const rawY = config.y ?? 40 + (Object.keys(state.windows).length % 8) * 24;
+      const x = Math.max(0, Math.min(rawX, Math.max(0, window.innerWidth - width - 8)));
+      const y = Math.max(0, Math.min(rawY, Math.max(0, window.innerHeight - height - 34)));
       const win = {
         id,
         app: config.app,
         title: config.title || config.app,
         icon: config.icon || '🖥️',
-        x: config.x ?? 80 + (Object.keys(state.windows).length % 8) * 24,
-        y: config.y ?? 60 + (Object.keys(state.windows).length % 8) * 24,
-        width: config.width || 520,
-        height: config.height || 360,
+        x,
+        y,
+        width,
+        height,
         minimized: false,
         maximized: false,
         props: config.props || {},
@@ -111,21 +118,6 @@ const useOsStore = create((set, get) => ({
   selectDesktopItem: (id) => set({ selectedDesktopItem: id }),
   clearDesktopSelection: () => set({ selectedDesktopItem: null }),
 
-  // ── Puzzle: Hidden Characters ─────────────────────────────────────────
-  hiddenChars: hiddenCharacters.map(c => ({ ...c })),
-  discoveredCharacters: [],  // array of clue ids
-
-  discoverCharacter: (id) => set((state) => {
-    if (state.discoveredCharacters.includes(id)) return {};
-    const chars = state.hiddenChars.map(c =>
-      c.id === id ? { ...c, discovered: true } : c
-    );
-    return {
-      hiddenChars: chars,
-      discoveredCharacters: [...state.discoveredCharacters, id],
-    };
-  }),
-
   // ── Visited Locations ─────────────────────────────────────────────────
   visitedLocations: [],
   markVisited: (location) => set((state) => ({
@@ -139,10 +131,6 @@ const useOsStore = create((set, get) => ({
   showToast: (message) => {
     set({ toast: { message, key: Date.now() } });
   },
-
-  // ── Station Completion ────────────────────────────────────────────────
-  stationCompleted: false,
-  setStationCompleted: () => set({ stationCompleted: true }),
 
   // ── Helpers ───────────────────────────────────────────────────────────
   getZIndex: (id) => {

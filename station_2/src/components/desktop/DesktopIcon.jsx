@@ -1,6 +1,5 @@
 import React from 'react';
 import useOsStore from '../../store/osStore';
-import HiddenChar from '../puzzle/HiddenChar';
 import Win95Icon from '../common/Win95Icon';
 
 export default function DesktopIcon({ icon }) {
@@ -144,16 +143,7 @@ export default function DesktopIcon({ icon }) {
     >
       <Win95Icon name={icon.icon || icon.app || icon.id} size={32} />
       <span className="icon-label">
-        {icon.id === 'recycle-bin' ? (
-          <span>
-            Recycle Bin{' '}
-            <span style={{ fontSize: 9, opacity: 0.8 }}>
-              (<HiddenChar clueId="clue-01" fallbackChar="A" />)
-            </span>
-          </span>
-        ) : (
-          icon.label
-        )}
+        {icon.label}
       </span>
     </div>
   );

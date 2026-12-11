@@ -20,12 +20,14 @@ export default function ContextMenu() {
   if (!contextMenu) return null;
 
   const { x, y, items } = contextMenu;
+  const clampedLeft = Math.max(4, Math.min(x, window.innerWidth - 160));
+  const clampedTop = Math.max(4, Math.min(y, window.innerHeight - 130));
 
   return (
     <div
       ref={ref}
       className="win-context-menu"
-      style={{ left: x, top: y }}
+      style={{ left: clampedLeft, top: clampedTop }}
     >
       {items.map((item, i) =>
         item.separator ? (
